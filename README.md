@@ -6,6 +6,10 @@ View and edit SSH configs on macOS and Windows. The app shows your `config` file
 
 ![SSH HostCards window](screenshot.png)
 
+Collapsed cards leave only titles and host names, so a long list fits on the screen:
+
+![SSH HostCards window with collapsed cards](screenshot-collapsed.png)
+
 ## Features
 
 - Each `Host` block is a card: the comment above it becomes the title, the parameters are shown as a tree.
