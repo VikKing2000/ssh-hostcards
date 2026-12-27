@@ -1,0 +1,17 @@
+{
+  "name": "ssh-hostcards",
+  "productName": "HostCards",
+  "version": "0.5.0",
+  "description": "SSH HostCards: просмотр и правка конфигов SSH",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test",
+    "build": "electron-packager . HostCards --out=dist --overwrite --asar --icon=build/icon --app-bundle-id=local.hostcards.viewer --ignore=^/dist --ignore=^/test --ignore=^/build"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.2"
+  }
+}

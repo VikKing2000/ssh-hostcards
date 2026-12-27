@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+  <title>HostCards</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="form.css">
+</head>
+<body>
+  <header class="bar">
+    <button id="open" class="primary" type="button">Открыть…</button>
+    <span id="path" class="path"></span>
+    <button id="new" type="button" hidden>Новое соединение</button>
+    <button id="reload" type="button" hidden>Перечитать</button>
+  </header>
+  <main id="work" class="work" hidden>
+    <section class="left" aria-label="Подключения">
+      <div class="tools">
+        <input id="search" type="search" placeholder="Найти подключение" aria-label="Найти подключение">
+        <button id="toggle-all" type="button">Свернуть все</button>
+      </div>
+      <p id="count" class="count" role="status"></p>
+      <div id="cards" class="cards"></div>
+    </section>
+    <div id="splitter" class="splitter" role="separator" aria-orientation="vertical" tabindex="0"
+      aria-label="Ширина левого столбца" title="Потяните, чтобы изменить ширину. Двойной щелчок вернёт обычную."></div>
+    <section id="detail" class="detail" aria-label="Выбранное подключение" tabindex="-1"></section>
+  </main>
+  <main id="empty" class="empty">
+    <h1 id="empty-title"></h1>
+    <p id="empty-text"></p>
+    <button id="empty-open" class="primary" type="button">Открыть config…</button>
+  </main>
+  <script src="parser.js"></script>
+  <script src="commands.js"></script>
+  <script src="descriptions.js"></script>
+  <script src="edit.js"></script>
+  <script src="app.js"></script>
+  <script src="form.js"></script>
+</body>
+</html>
