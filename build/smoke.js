@@ -44,6 +44,19 @@ function evaluate(page, expression) {
   });
 }
 
+// Окно появляется раньше, чем загрузятся его скрипты, поэтому первые ответы могут быть с ошибкой.
+async function evaluateWhenReady(page, expression) {
+  const deadline = Date.now() + 30_000;
+  for (;;) {
+    try {
+      return await evaluate(page, expression);
+    } catch (e) {
+      if (Date.now() > deadline) throw e;
+      await pause(500);
+    }
+  }
+}
+
 async function main() {
   const [file, ...flags] = process.argv.slice(2);
   const data = fs.mkdtempSync(path.join(os.tmpdir(), 'hostcards-'));
@@ -53,7 +66,7 @@ async function main() {
   child.on('exit', () => { running = false; });
   try {
     const page = await findWindow(() => running);
-    const shown = await evaluate(page, 'api.about().then((a) => a.version)');
+    const shown = await evaluateWhenReady(page, 'api.about().then((a) => a.version)');
     if (shown !== version) throw new Error(`версия ${shown}, ожидалась ${version}`);
     console.log(`Запускается, версия ${shown}`);
   } finally {
