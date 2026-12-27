@@ -37,6 +37,21 @@ A tag such as `v0.7.0` must match the version in `package.json`. It creates a dr
 
 The builds are not signed with a paid developer certificate, so macOS and Windows may show a warning at first launch.
 
+## Code signing policy
+
+Current builds are not signed. The project plans to apply to the SignPath Foundation program for open source projects. If it is accepted, the Windows builds will be signed under these terms: free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+
+- Committers and reviewers: [VikKing2000](https://github.com/VikKing2000)
+- Approvers: [VikKing2000](https://github.com/VikKing2000)
+
+Only archives built by GitHub Actions from this repository will be signed, and each release will be approved by hand.
+
+### Privacy policy
+
+This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+
+SSH HostCards has no telemetry, accounts or automatic updates. It reads and changes the config file on your computer and keeps its settings and backups in the app data folder. A connection is made only when you run a command, by the `ssh` tools of your system.
+
 ## Commands
 
 The underlined parts of a command (a file, a port) are examples. You can edit them in place before copying or running the command.
