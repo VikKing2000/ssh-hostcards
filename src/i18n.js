@@ -8,7 +8,8 @@
     });
   } else root.I18n = factory(root.LOCALES);
 })(typeof self !== 'undefined' ? self : this, function (LOCALES) {
-  const LANGUAGES = ['ru', 'en', 'de', 'zh'];
+  // В этом порядке языки стоят в настройках.
+  const LANGUAGES = ['en', 'zh', 'ru', 'de'];
   let lang = 'en';
   let rules = new Intl.PluralRules(lang);
 

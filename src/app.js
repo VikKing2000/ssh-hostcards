@@ -302,7 +302,11 @@ splitter.addEventListener('keydown', (e) => {
 setLeftWidth(Number(localStorage.getItem('leftWidth')));
 
 api.onConfig(show);
-api.onCommand((name) => {
+let started;
+const ready = new Promise((resolve) => { started = resolve; });
+api.onCommand(async (name) => {
+  await ready;
+  if (name === 'about') About.open();
   if (name === 'settings') Settings.open();
   if (!state.config) return;
   if (name === 'new') ConnectionForm.openNew();
@@ -331,4 +335,5 @@ document.addEventListener('DOMContentLoaded', async () => {
   applyLanguage((await api.settings()).lang);
   state.folder = await api.folder();
   show(await api.start());
+  started();
 });

@@ -36,7 +36,6 @@ function applySettings() {
   const { theme, lang } = settings();
   i18n.setLanguage(lang);
   nativeTheme.themeSource = THEMES.includes(theme) ? theme : 'system';
-  app.setAboutPanelOptions({ applicationName: 'SSH HostCards', copyright: t('about.text') });
   Menu.setApplicationMenu(buildMenu());
 }
 
@@ -126,13 +125,19 @@ function initialFile() {
 }
 
 function buildMenu() {
-  const command = (name) => () => win && win.webContents.send('command', name);
+  // На macOS программа живёт и без окна: тогда сначала открываем его.
+  const command = (name) => () => {
+    if (win) { win.webContents.send('command', name); return; }
+    createWindow();
+    win.webContents.once('did-finish-load', () => win.webContents.send('command', name));
+  };
+  const about = { label: t('menu.about'), click: command('about') };
   const settings = { label: t('menu.settings'), accelerator: 'CmdOrCtrl+,', click: command('settings') };
   return Menu.buildFromTemplate([
     ...(isMac ? [{
       label: 'HostCards',
       submenu: [
-        { role: 'about', label: t('menu.about') }, { type: 'separator' },
+        about, { type: 'separator' },
         settings, { type: 'separator' },
         { role: 'hide', label: t('menu.hide') }, { role: 'hideOthers', label: t('menu.hideOthers') },
         { type: 'separator' }, { role: 'quit', label: t('menu.quitMac') },
@@ -169,6 +174,7 @@ function buildMenu() {
         { role: 'resetZoom', label: t('menu.zoomReset') },
       ],
     },
+    ...(isMac ? [] : [{ label: t('menu.help'), submenu: [about] }]),
   ]);
 }
 
@@ -200,6 +206,10 @@ ipcMain.handle('save', (_e, file, before, form) => {
   const answer = saveConnection(currentPath, before, form, path.join(app.getPath('userData'), 'backups'));
   return answer.error ? answer : { ...answer, config: openFile(currentPath) };
 });
+ipcMain.handle('about', () => ({
+  version: app.getVersion(),
+  license: fs.readFileSync(path.join(__dirname, '..', 'LICENSE'), 'utf8'),
+}));
 ipcMain.handle('settings', settings);
 ipcMain.handle('save-settings', (_e, changes) => {
   const { language, theme } = { ...settings(), ...changes };

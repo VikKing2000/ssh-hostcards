@@ -182,8 +182,14 @@
     'menu.zoomIn': 'Крупнее',
     'menu.zoomOut': 'Мельче',
     'menu.zoomReset': 'Обычный размер',
+    'menu.help': 'Справка',
 
     'about.text': 'Просмотр и правка конфигов SSH',
+    'about.version': 'Версия {version}',
+    'about.license': 'Лицензия MIT: программу можно свободно использовать, менять и распространять.',
+    'about.licenseText': 'Текст лицензии',
+    'about.electron': 'Построено на Electron и Chromium. Их лицензии лежат в архиве с программой.',
+    'about.close': 'Закрыть',
 
     'settings.title': 'Настройки',
     'settings.language': 'Язык',

@@ -1,8 +1,10 @@
 {
   "name": "ssh-hostcards",
   "productName": "HostCards",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "SSH HostCards: просмотр и правка конфигов SSH",
+  "author": "VikKing2000",
+  "license": "MIT",
   "private": true,
   "main": "src/main.js",
   "scripts": {

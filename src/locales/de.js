@@ -182,8 +182,14 @@
     'menu.zoomIn': 'Vergrößern',
     'menu.zoomOut': 'Verkleinern',
     'menu.zoomReset': 'Originalgröße',
+    'menu.help': 'Hilfe',
 
     'about.text': 'SSH-Konfigurationen ansehen und bearbeiten',
+    'about.version': 'Version {version}',
+    'about.license': 'MIT-Lizenz: Sie dürfen das Programm frei nutzen, ändern und weitergeben.',
+    'about.licenseText': 'Lizenztext',
+    'about.electron': 'Erstellt mit Electron und Chromium. Deren Lizenzen liegen im Programmarchiv.',
+    'about.close': 'Schließen',
 
     'settings.title': 'Einstellungen',
     'settings.language': 'Sprache',

@@ -41,3 +41,11 @@
 .param option:disabled { opacity: .5; background: none; }
 .option-hint { display: block; font-size: 12.5px; color: var(--muted); }
 .param .note, .param .problem { grid-column: 1 / -1; }
+
+.about .form-body p { margin: 0 0 8px; }
+.about summary { font-weight: 600; width: fit-content; }
+.about details { margin-bottom: 12px; }
+.license {
+  margin: 8px 0 0; padding: 10px 12px; max-height: 200px; overflow: auto; user-select: text; white-space: pre-wrap;
+  font: 12px/1.5 var(--mono); background: var(--ground); border: 1px solid var(--line); border-radius: 6px;
+}

@@ -182,8 +182,14 @@
     'menu.zoomIn': 'Zoom In',
     'menu.zoomOut': 'Zoom Out',
     'menu.zoomReset': 'Actual Size',
+    'menu.help': 'Help',
 
     'about.text': 'View and edit SSH configs',
+    'about.version': 'Version {version}',
+    'about.license': 'MIT License: you are free to use, change and share this program.',
+    'about.licenseText': 'License text',
+    'about.electron': 'Built with Electron and Chromium. Their licenses are in the download archive.',
+    'about.close': 'Close',
 
     'settings.title': 'Settings',
     'settings.language': 'Language',

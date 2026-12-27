@@ -182,8 +182,14 @@
     'menu.zoomIn': '放大',
     'menu.zoomOut': '缩小',
     'menu.zoomReset': '实际大小',
+    'menu.help': '帮助',
 
     'about.text': '查看和编辑 SSH 配置文件',
+    'about.version': '版本 {version}',
+    'about.license': 'MIT 许可证：您可以自由使用、修改和分发本程序。',
+    'about.licenseText': '许可证全文',
+    'about.electron': '基于 Electron 和 Chromium 构建，其许可证位于程序压缩包中。',
+    'about.close': '关闭',
 
     'settings.title': '设置',
     'settings.language': '语言',
