@@ -10,7 +10,7 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test",
-    "build": "electron-packager . HostCards --out=dist --overwrite --asar --icon=build/icon --app-bundle-id=local.hostcards.viewer --ignore=^/dist --ignore=^/test --ignore=^/build"
+    "build": "electron-packager . HostCards --out=dist --overwrite --asar --icon=build/icon --app-bundle-id=local.hostcards.viewer \"--ignore=^/(dist|test|build|[.]git)\""
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",

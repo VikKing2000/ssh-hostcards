@@ -31,6 +31,10 @@ Run the tests with `npm test`.
 `npm run build` builds the app for the current system into the `dist` folder.
 For another system: `npm run build -- --platform=win32 --arch=x64` or `--platform=darwin --arch=arm64`.
 
+The release archives are built by [GitHub Actions](.github/workflows/build.yml) from the code in this repository.
+Every change to `main` and every pull request is tested and built for all three systems.
+A tag such as `v0.7.0` must match the version in `package.json`. It creates a draft release with the archives, which is then published by hand.
+
 The builds are not signed with a paid developer certificate, so macOS and Windows may show a warning at first launch.
 
 ## Commands
