@@ -1,60 +1,72 @@
 # SSH HostCards
 
-Просмотр конфигов SSH на macOS и Windows. Программа показывает файл карточками, добавляет в него новые соединения и меняет существующие.
+English | [Русский](README.ru.md)
 
-## Запуск из исходников
+View and edit SSH configs on macOS and Windows. The app shows your `config` file as cards, gives you ready-made ssh commands for each host, and lets you add and change connections through a form.
 
-Нужен Node.js 22 или новее.
+![SSH HostCards window](screenshot.png)
+
+## Features
+
+- Each `Host` block is a card: the comment above it becomes the title, the parameters are shown as a tree.
+- Commands for logging in, copying files, tunnels, keys and connection checks can be copied or run in a terminal.
+- New connections and edits go through one form. Only the affected lines of the file change, and a backup is made before every save.
+- The interface is in English, Simplified Chinese, Russian and German, with light and dark themes.
+
+## Run from source
+
+You need Node.js 22 or newer.
 
     npm install
     npm start
 
-Проверка разбора: `npm test`.
+Run the tests with `npm test`.
 
-## Сборка
+## Build
 
-`npm run build` собирает программу для текущей системы в папку `dist`.
-Для другой системы: `npm run build -- --platform=win32 --arch=x64` или `--platform=darwin --arch=arm64`.
+`npm run build` builds the app for the current system into the `dist` folder.
+For another system: `npm run build -- --platform=win32 --arch=x64` or `--platform=darwin --arch=arm64`.
 
-## Команды для подключения
+The builds are not signed with a paid developer certificate, so macOS and Windows may show a warning at first launch.
 
-Под командой для входа собраны готовые команды: копирование файлов, туннели, копирование ключа, проверка связи.
-Подчёркнутые части (файл, порт) это примеры, их можно изменить прямо в строке перед копированием или запуском.
+## Commands
 
-Кнопка «В терминале» открывает обычный терминал системы в рабочей папке и сразу выполняет в нём команду.
-Рабочая папка по умолчанию `~/.ssh`, другую можно выбрать над командой для входа.
-На macOS используется программа, которой система открывает файлы `.command`, обычно это Терминал.
+The underlined parts of a command (a file, a port) are examples. You can edit them in place before copying or running the command.
 
-## Новое соединение и правка
+The "In terminal" button opens the system terminal in the working folder and runs the command there.
+The working folder is `~/.ssh` by default, and you can choose another one above the login command.
+On macOS the app that opens `.command` files is used, usually Terminal.
 
-Кнопка «Новое соединение» добавляет блок в начало файла, кнопка «Изменить» на карточке открывает ту же форму.
-Комментарий, хост, HostName и имя пользователя обязательны, остальные параметры добавляются из списка.
+## Adding and editing connections
 
-- Если файл начинается с общих параметров, новый блок встаёт сразу после них. Выше он забрал бы их себе, и на остальные подключения они перестали бы действовать.
-- При правке меняются только затронутые строки блока. Другие блоки, комментарии и выключенные параметры остаются как были.
-- Для общих блоков с маской, например `Host *`, HostName и имя пользователя не обязательны.
-- Общие параметры, `Match` и закомментированные блоки через форму не меняются.
-- Перед каждой записью прежний файл копируется в папку `backups` в данных программы: `~/Library/Application Support/HostCards/backups` на macOS, `%APPDATA%\HostCards\backups` на Windows. Хранятся 20 последних копий.
+"New connection" adds a block at the start of the file, "Edit" on a card opens the same form.
+Comment, host, HostName and user name are required, other parameters are added from a list.
 
-## Настройки
+- If the file starts with common settings, the new block goes right after them. Placed above, it would take them over, and they would stop applying to the other connections.
+- Editing changes only the affected lines of the block. Other blocks, comments and commented-out parameters stay as they were.
+- Blocks with a pattern, such as `Host *`, do not need HostName or a user name.
+- Common settings, `Match` blocks and commented-out blocks cannot be changed through the form.
+- Before every save the previous file is copied to the `backups` folder in the app data: `~/Library/Application Support/HostCards/backups` on macOS, `%APPDATA%\HostCards\backups` on Windows. The last 20 copies are kept.
 
-Кнопка «Настройки» или Cmd+, на macOS и Ctrl+, на Windows. Выбор действует сразу.
+## Settings
 
-- Язык: английский, китайский (упрощённый), русский, немецкий или как в системе. Если языка системы среди них нет, используется английский.
-- Оформление: светлое, тёмное или как в системе.
+Use the "Settings" button, or Cmd+, on macOS and Ctrl+, on Windows. Changes apply immediately.
 
-Тексты лежат в `src/locales`, по файлу на язык. Набор ключей во всех файлах одинаков, за этим следит `test/i18n.test.js`.
+- Language: English, Simplified Chinese, Russian, German, or same as system. If the system language is not one of these, English is used.
+- Appearance: light, dark, or same as system.
 
-## Как читается файл
+The texts are in `src/locales`, one file per language. All files have the same set of keys, which `test/i18n.test.js` checks.
 
-- Комментарий вплотную над `Host` становится заголовком карточки, следующие его строки становятся описанием.
-- Без комментария заголовком служит имя из `Host`.
-- Закомментированный параметр (`#ProxyCommand none`) показан зачёркнутым.
-- Закомментированный целиком блок `#Host …` показан серой карточкой.
-- Параметры до первого `Host` собраны в карточку «Общие параметры».
-- Файлы из `Include` пока не открываются, виден только путь.
+## How the file is read
 
-## Лицензия
+- A comment directly above `Host` becomes the card title, and its further lines become the description.
+- Without a comment, the title is the name from `Host`.
+- A commented-out parameter (`#ProxyCommand none`) is shown struck through.
+- A fully commented-out block (`#Host …`) is shown as a gray card.
+- Parameters before the first `Host` are collected in the "Common settings" card.
+- Files from `Include` are not opened yet, only the path is shown.
 
-[MIT](LICENSE), © 2026 VikKing2000. Программу можно свободно использовать, менять и распространять, сохраняя текст лицензии.
-Сборки содержат Electron и Chromium, их лицензии лежат в архивах рядом с программой.
+## License
+
+[MIT](LICENSE), © 2026 VikKing2000.
+The builds include Electron and Chromium. Their licenses are in the archives next to the app.
