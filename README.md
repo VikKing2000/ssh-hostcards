@@ -39,7 +39,7 @@ The builds are not signed with a paid developer certificate, so macOS and Window
 
 ## Code signing policy
 
-Current builds are not signed. The project plans to apply to the SignPath Foundation program for open source projects. If it is accepted, the Windows builds will be signed under these terms: free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
+Current builds are not signed. The project is applying to the SignPath Foundation program for open source projects. If it is accepted, the Windows builds will be signed under these terms: free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by [SignPath Foundation](https://signpath.org/).
 
 - Committers and reviewers: [VikKing2000](https://github.com/VikKing2000)
 - Approvers: [VikKing2000](https://github.com/VikKing2000)

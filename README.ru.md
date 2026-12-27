@@ -30,7 +30,7 @@
 
 ## Политика подписи кода (Code signing policy)
 
-Сейчас сборки не подписаны. Проект собирается подать заявку в программу SignPath Foundation для открытых проектов. Если её одобрят, сборки для Windows будут подписываться на таких условиях: бесплатная подпись от [SignPath.io](https://about.signpath.io/), сертификат от [SignPath Foundation](https://signpath.org/).
+Сейчас сборки не подписаны. Проект подаёт заявку в программу SignPath Foundation для открытых проектов. Если её одобрят, сборки для Windows будут подписываться на таких условиях: бесплатная подпись от [SignPath.io](https://about.signpath.io/), сертификат от [SignPath Foundation](https://signpath.org/).
 
 - Вносит и проверяет изменения: [VikKing2000](https://github.com/VikKing2000)
 - Одобряет подпись: [VikKing2000](https://github.com/VikKing2000)
