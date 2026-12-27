@@ -41,10 +41,10 @@ window.ConnectionForm = (() => {
       : { headLine: null, title: '', host: '', hostname: '', user: '', params: [] };
     const rows = [];
 
-    const title = field('Комментарий', input(start.title), 'Станет заголовком карточки');
-    const host = field('Хост', input(start.host, 'mono'), 'Короткое имя для команды ssh');
-    const hostname = field('HostName', input(start.hostname, 'mono'), 'Настоящий адрес сервера: IP или домен');
-    const user = field('Имя пользователя', input(start.user, 'mono'));
+    const title = field(t('form.comment'), input(start.title), t('form.commentHint'));
+    const host = field(t('form.host'), input(start.host, 'mono'), t('form.hostHint'));
+    const hostname = field('HostName', input(start.hostname, 'mono'), t('form.hostnameHint'));
+    const user = field(t('form.user'), input(start.user, 'mono'));
     const list = el('div', '');
     const problem = el('p', 'problem');
     problem.setAttribute('role', 'alert');
@@ -53,14 +53,14 @@ window.ConnectionForm = (() => {
     function refresh() {
       for (const row of rows) {
         for (const option of row.select.options) option.disabled = taken(option.value, row);
-        row.note.textContent = window.DESCRIPTIONS[row.select.value.toLowerCase()] || '';
-        row.value.setAttribute('aria-label', `Значение ${row.select.value}`);
+        row.note.textContent = I18n.param(row.select.value);
+        row.value.setAttribute('aria-label', t('form.valueOf', { name: row.select.value }));
       }
     }
     // Назначение видно у каждого параметра прямо в списке, в закрытом поле его скрывает form.css.
     function option(name) {
       const node = el('option', '', el('span', 'option-name', name),
-        el('span', 'option-hint', window.DESCRIPTIONS[name.toLowerCase()] || ''));
+        el('span', 'option-hint', I18n.param(name)));
       node.value = name;
       return node;
     }
@@ -71,11 +71,11 @@ window.ConnectionForm = (() => {
         return node;
       };
       const known = COMMON.includes(name) || OTHER.includes(name);
-      const select = el('select', '', el('button', '', document.createElement('selectedcontent')), known ? null : option(name), group('Частые', COMMON), group('Остальные', OTHER));
+      const select = el('select', '', el('button', '', document.createElement('selectedcontent')), known ? null : option(name), group(t('form.common'), COMMON), group(t('form.other'), OTHER));
       select.value = name;
-      select.setAttribute('aria-label', 'Параметр');
+      select.setAttribute('aria-label', t('form.param'));
       const row = { line, select, value: input(value, 'mono'), note: el('div', 'note') };
-      const remove = button('Убрать', () => {
+      const remove = button(t('form.remove'), () => {
         rows.splice(rows.indexOf(row), 1);
         row.box.remove();
         refresh();
@@ -88,7 +88,7 @@ window.ConnectionForm = (() => {
       refresh();
       return row;
     }
-    const add = button('+ Добавить параметр', () => {
+    const add = button(t('form.add'), () => {
       const name = [...COMMON, ...OTHER].find((k) => !rows.some((r) => r.select.value === k));
       const row = addRow({ name: name || 'IdentityFile', value: '' });
       row.box.scrollIntoView({ block: 'nearest' });
@@ -97,16 +97,16 @@ window.ConnectionForm = (() => {
     start.params.forEach(addRow);
 
     const off = block ? block.items.filter((i) => i.kind === 'param' && i.disabled).map((i) => i.name) : [];
-    const save = el('button', 'primary', 'Сохранить');
+    const save = el('button', 'primary', t('form.save'));
     save.type = 'submit';
     const form = el('form', '',
-      el('h1', '', block ? 'Изменить соединение' : 'Новое соединение'),
-      el('div', 'form-body', title.box, host.box, hostname.box, user.box, el('h2', '', 'Параметры'), list, add,
-        off.length ? el('div', 'note', `Выключенные параметры останутся в файле как есть: ${off.join(', ')}.`) : null),
-      el('div', 'form-foot', problem, button('Отмена', () => dialog.close()), save));
+      el('h1', '', block ? t('form.edit') : t('form.new')),
+      el('div', 'form-body', title.box, host.box, hostname.box, user.box, el('h2', '', t('form.params')), list, add,
+        off.length ? el('div', 'note', t('form.offKept', { names: off.join(', ') })) : null),
+      el('div', 'form-foot', problem, button(t('form.cancel'), () => dialog.close()), save));
     form.noValidate = true;
     const dialog = el('dialog', 'form', form);
-    dialog.setAttribute('aria-label', block ? 'Изменить соединение' : 'Новое соединение');
+    dialog.setAttribute('aria-label', block ? t('form.edit') : t('form.new'));
 
     function clearProblem() {
       problem.textContent = '';
@@ -158,8 +158,8 @@ window.ConnectionForm = (() => {
   }
 
   function editButton(block) {
-    const node = button('Изменить', (e) => { e.stopPropagation(); open(block); }, 'edit');
-    node.setAttribute('aria-label', `Изменить соединение ${heading(block)}`);
+    const node = button(t('form.editButton'), (e) => { e.stopPropagation(); open(block); }, 'edit');
+    node.setAttribute('aria-label', t('form.editLabel', { name: heading(block) }));
     return node;
   }
 

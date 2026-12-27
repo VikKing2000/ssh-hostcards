@@ -1,12 +1,14 @@
 'use strict';
-const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, Menu, clipboard, dialog, ipcMain, nativeTheme, shell } = require('electron');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { decode } = require('./decode.js');
+const i18n = require('./i18n.js');
 const terminal = require('./terminal.js');
 const { saveConnection } = require('./save.js');
 
+const { t, has } = i18n;
 const MAX_SIZE = 2 * 1024 * 1024;
 const DEFAULT_CONFIG = path.join(os.homedir(), '.ssh', 'config');
 const isMac = process.platform === 'darwin';
@@ -23,6 +25,21 @@ function saveState(changes) {
   try { fs.writeFileSync(statePath(), JSON.stringify({ ...loadState(), ...changes })); } catch { /* не критично */ }
 }
 
+// Язык и тема. lang: язык, который действует сейчас, language: что выбрано в настройках.
+const THEMES = ['system', 'light', 'dark'];
+function settings() {
+  const { language = 'system', theme = 'system' } = loadState();
+  const lang = i18n.LANGUAGES.includes(language) ? language : i18n.detect(app.getPreferredSystemLanguages());
+  return { language, theme, lang };
+}
+function applySettings() {
+  const { theme, lang } = settings();
+  i18n.setLanguage(lang);
+  nativeTheme.themeSource = THEMES.includes(theme) ? theme : 'system';
+  app.setAboutPanelOptions({ applicationName: 'SSH HostCards', copyright: t('about.text') });
+  Menu.setApplicationMenu(buildMenu());
+}
+
 // Рабочая папка: в ней открывается терминал. Пока не выбрана вручную, это ~/.ssh.
 function workFolder() {
   const { workFolder: chosen } = loadState();
@@ -32,9 +49,9 @@ function workFolder() {
 }
 async function chooseFolder() {
   const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-    title: 'Рабочая папка',
-    message: 'Выберите папку, в которой открывать терминал',
-    buttonLabel: 'Выбрать',
+    title: t('folder.title'),
+    message: t('dialog.folderMessage'),
+    buttonLabel: t('dialog.select'),
     defaultPath: workFolder().path,
     properties: ['openDirectory', 'createDirectory', 'showHiddenFiles'],
   });
@@ -42,27 +59,20 @@ async function chooseFolder() {
   return workFolder();
 }
 
-const REASONS = {
-  ENOENT: 'Файл не найден. Возможно, его переместили или удалили.',
-  EACCES: 'Нет прав на чтение этого файла.',
-  EPERM: 'Система не разрешила прочитать этот файл.',
-  EISDIR: 'Это папка, а нужен файл config.',
-};
-
 function readConfig(file) {
   const base = { path: file, isDefault: path.resolve(file) === DEFAULT_CONFIG, home: os.homedir() };
   try {
     if (fs.statSync(file).size > MAX_SIZE) {
-      return { ...base, error: 'Файл больше 2 МБ, это не похоже на конфиг SSH.' };
+      return { ...base, error: t('read.big') };
     }
     const text = decode(fs.readFileSync(file));
-    if (text === null) return { ...base, error: 'Это не текстовый файл. Выберите файл config.' };
+    if (text === null) return { ...base, error: t('read.binary') };
     if (/^-----BEGIN [A-Z ]*PRIVATE KEY-----/m.test(text)) {
-      return { ...base, error: 'Это приватный ключ, а не конфиг. Его содержимое не показано.' };
+      return { ...base, error: t('read.key') };
     }
     return { ...base, text };
   } catch (e) {
-    return { ...base, error: REASONS[e.code] || `Не удалось прочитать файл: ${e.message}` };
+    return { ...base, error: has(`read.${e.code}`) ? t(`read.${e.code}`) : t('read.failed', { reason: e.message }) };
   }
 }
 
@@ -81,12 +91,12 @@ async function openDialog() {
   const sshDir = path.join(os.homedir(), '.ssh');
   const start = currentPath ? path.dirname(currentPath) : fs.existsSync(sshDir) ? sshDir : os.homedir();
   const { canceled, filePaths } = await dialog.showOpenDialog(win, {
-    title: 'Открыть конфиг SSH',
-    message: 'Выберите файл config',
-    buttonLabel: 'Открыть',
+    title: t('dialog.openTitle'),
+    message: t('dialog.openMessage'),
+    buttonLabel: t('dialog.open'),
     defaultPath: start,
     properties: ['openFile', 'showHiddenFiles'],
-    filters: [{ name: 'Все файлы', extensions: ['*'] }],
+    filters: [{ name: t('dialog.allFiles'), extensions: ['*'] }],
   });
   if (!canceled && filePaths[0]) send(openFile(filePaths[0]));
 }
@@ -117,43 +127,46 @@ function initialFile() {
 
 function buildMenu() {
   const command = (name) => () => win && win.webContents.send('command', name);
+  const settings = { label: t('menu.settings'), accelerator: 'CmdOrCtrl+,', click: command('settings') };
   return Menu.buildFromTemplate([
     ...(isMac ? [{
       label: 'HostCards',
       submenu: [
-        { role: 'about', label: 'О программе HostCards' }, { type: 'separator' },
-        { role: 'hide', label: 'Скрыть HostCards' }, { role: 'hideOthers', label: 'Скрыть остальные' },
-        { type: 'separator' }, { role: 'quit', label: 'Завершить HostCards' },
+        { role: 'about', label: t('menu.about') }, { type: 'separator' },
+        settings, { type: 'separator' },
+        { role: 'hide', label: t('menu.hide') }, { role: 'hideOthers', label: t('menu.hideOthers') },
+        { type: 'separator' }, { role: 'quit', label: t('menu.quitMac') },
       ],
     }] : []),
     {
-      label: 'Файл',
+      label: t('menu.file'),
       submenu: [
-        { label: 'Открыть…', accelerator: 'CmdOrCtrl+O', click: openDialog },
-        { label: 'Новое соединение…', accelerator: 'CmdOrCtrl+N', click: command('new') },
-        { label: 'Перечитать файл', accelerator: 'CmdOrCtrl+R', click: reload },
-        { label: isMac ? 'Показать в Finder' : 'Показать в Проводнике', click: () => currentPath && shell.showItemInFolder(currentPath) },
+        { label: t('bar.open'), accelerator: 'CmdOrCtrl+O', click: openDialog },
+        { label: t('menu.new'), accelerator: 'CmdOrCtrl+N', click: command('new') },
+        { label: t('menu.reload'), accelerator: 'CmdOrCtrl+R', click: reload },
+        { label: isMac ? t('menu.finder') : t('menu.explorer'), click: () => currentPath && shell.showItemInFolder(currentPath) },
         { type: 'separator' },
-        isMac ? { role: 'close', label: 'Закрыть окно' } : { role: 'quit', label: 'Выход' },
+        ...(isMac ? [] : [settings, { type: 'separator' }]),
+        isMac ? { role: 'close', label: t('menu.close') } : { role: 'quit', label: t('menu.quit') },
       ],
     },
     {
-      label: 'Правка',
+      label: t('menu.edit'),
       submenu: [
-        { role: 'cut', label: 'Вырезать' }, { role: 'copy', label: 'Копировать' },
-        { role: 'paste', label: 'Вставить' }, { role: 'selectAll', label: 'Выбрать всё' },
+        { role: 'cut', label: t('menu.cut') }, { role: 'copy', label: t('menu.copy') },
+        { role: 'paste', label: t('menu.paste') }, { role: 'selectAll', label: t('menu.selectAll') },
         { type: 'separator' },
-        { label: 'Найти подключение', accelerator: 'CmdOrCtrl+F', click: command('search') },
+        { label: t('list.search'), accelerator: 'CmdOrCtrl+F', click: command('search') },
       ],
     },
     {
-      label: 'Вид',
+      label: t('menu.view'),
       submenu: [
-        { label: 'Развернуть все карточки', click: command('expand') },
-        { label: 'Свернуть все карточки', click: command('collapse') },
+        { label: t('menu.expand'), click: command('expand') },
+        { label: t('menu.collapse'), click: command('collapse') },
         { type: 'separator' },
-        { role: 'zoomIn', label: 'Крупнее' }, { role: 'zoomOut', label: 'Мельче' },
-        { role: 'resetZoom', label: 'Обычный размер' },
+        { role: 'zoomIn', label: t('menu.zoomIn') }, { role: 'zoomOut', label: t('menu.zoomOut') },
+        { role: 'resetZoom', label: t('menu.zoomReset') },
       ],
     },
   ]);
@@ -162,6 +175,7 @@ function buildMenu() {
 function createWindow() {
   win = new BrowserWindow({
     width: 1120, height: 760, minWidth: 760, minHeight: 480, title: 'HostCards', show: false,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#161b1a' : '#eef1f0',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false,
@@ -182,9 +196,18 @@ ipcMain.handle('start', () => {
 ipcMain.handle('open', openDialog);
 ipcMain.handle('reload', reload);
 ipcMain.handle('save', (_e, file, before, form) => {
-  if (file !== currentPath) return { error: 'Открыт уже другой файл.', field: '' };
+  if (file !== currentPath) return { error: t('save.otherFile'), field: '' };
   const answer = saveConnection(currentPath, before, form, path.join(app.getPath('userData'), 'backups'));
   return answer.error ? answer : { ...answer, config: openFile(currentPath) };
+});
+ipcMain.handle('settings', settings);
+ipcMain.handle('save-settings', (_e, changes) => {
+  const { language, theme } = { ...settings(), ...changes };
+  if (language !== 'system' && !i18n.LANGUAGES.includes(language)) return settings();
+  if (!THEMES.includes(theme)) return settings();
+  saveState({ language, theme });
+  applySettings();
+  return settings();
 });
 ipcMain.handle('folder', workFolder);
 ipcMain.handle('choose-folder', chooseFolder);
@@ -192,10 +215,11 @@ ipcMain.handle('reset-folder', () => { saveState({ workFolder: '' }); return wor
 ipcMain.handle('run', (_e, command) => terminal.run(String(command), workFolder().path, path.join(app.getPath('userData'), 'terminal')));
 ipcMain.handle('copy', (_e, text) => clipboard.writeText(String(text)));
 
-app.setAboutPanelOptions({ applicationName: 'SSH HostCards', copyright: 'Просмотр и правка конфигов SSH' });
+// До версии 0.6.0 интерфейс был только русским: тем, кто им уже пользовался, язык сам не меняем.
+if (loadState().lastPath && !loadState().language) saveState({ language: 'ru' });
 
 app.whenReady().then(() => {
-  Menu.setApplicationMenu(buildMenu());
+  applySettings();
   createWindow();
   app.on('activate', () => { if (!win) createWindow(); });
 });

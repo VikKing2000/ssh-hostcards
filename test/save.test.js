@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+require('../src/i18n.js').setLanguage('ru');
 const { decode } = require('../src/decode.js');
 const { saveConnection } = require('../src/save.js');
 

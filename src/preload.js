@@ -7,6 +7,8 @@ contextBridge.exposeInMainWorld('hostcards', {
   open: () => ipcRenderer.invoke('open'),
   reload: () => ipcRenderer.invoke('reload'),
   save: (file, before, form) => ipcRenderer.invoke('save', file, before, form),
+  settings: () => ipcRenderer.invoke('settings'),
+  saveSettings: (changes) => ipcRenderer.invoke('save-settings', changes),
   folder: () => ipcRenderer.invoke('folder'),
   chooseFolder: () => ipcRenderer.invoke('choose-folder'),
   resetFolder: () => ipcRenderer.invoke('reset-folder'),

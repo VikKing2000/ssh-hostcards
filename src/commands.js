@@ -3,9 +3,9 @@
 // Команда хранится кусками: строка идёт как есть, { ph } это пример, который пользователь заменит.
 
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./parser.js'));
-  else root.SshCommands = factory(root.SshConfig);
-})(typeof self !== 'undefined' ? self : this, function (SshConfig) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./parser.js'), require('./i18n.js'));
+  else root.SshCommands = factory(root.SshConfig, root.I18n);
+})(typeof self !== 'undefined' ? self : this, function (SshConfig, { t }) {
   const ph = (text) => ({ ph: text });
   const SAFE_NAME = /^[\p{L}\p{N}_.][\p{L}\p{N}_.:@%+-]*$/u;
   // Символы, которые оболочка обработает даже внутри двойных кавычек.
@@ -45,53 +45,53 @@
     const cmd = (title, note, ...parts) => ({ title, note, parts });
 
     const files = [
-      cmd('Файл на сервер', '', `scp ${cfg}`, ph('file.txt'), ` ${remote}:`, ph('~/')),
-      cmd('Файл с сервера', 'Сохранится в рабочую папку', `scp ${cfg}${remote}:`, ph('~/file.txt'), ' .'),
-      cmd('Папка на сервер', '', `scp -r ${cfg}`, ph('folder'), ` ${remote}:`, ph('~/')),
+      cmd(t('cmd.upload'), '', `scp ${cfg}`, ph('file.txt'), ` ${remote}:`, ph('~/')),
+      cmd(t('cmd.download'), t('cmd.downloadNote'), `scp ${cfg}${remote}:`, ph('~/file.txt'), ' .'),
+      cmd(t('cmd.uploadFolder'), '', `scp -r ${cfg}`, ph('folder'), ` ${remote}:`, ph('~/')),
     ];
     if (!windows && (isDefault || !path.includes("'"))) {
       const shell = isDefault ? '' : `-e 'ssh -F "${path}"' `;
-      files.push(cmd('Синхронизация папки', 'Передаёт только изменения, rsync нужен и на сервере',
+      files.push(cmd(t('cmd.sync'), t('cmd.syncNote'),
         `rsync -avz ${shell}`, ph('folder/'), ` ${remote}:`, ph('~/folder/')));
     }
-    files.push(cmd('Работа с файлами по SFTP', '', `sftp ${cfg}${remote}`));
+    files.push(cmd(t('cmd.sftp'), '', `sftp ${cfg}${remote}`));
 
     const tunnels = [
-      cmd('Порт сервера у себя', 'Сайт с порта 80 сервера откроется на http://localhost:8080',
+      cmd(t('cmd.local'), t('cmd.localNote'),
         `ssh ${cfg}-N -L `, ph('8080'), ':', ph('localhost:80'), ` ${name}`),
-      cmd('Свой порт на сервере', 'Программа с вашего порта 3000 станет доступна на сервере на порту 8080',
+      cmd(t('cmd.remote'), t('cmd.remoteNote'),
         `ssh ${cfg}-N -R `, ph('8080'), ':', ph('localhost:3000'), ` ${name}`),
-      cmd('SOCKS-прокси через сервер', 'В браузере укажите прокси localhost:1080',
+      cmd(t('cmd.socks'), t('cmd.socksNote'),
         `ssh ${cfg}-N -D `, ph('1080'), ` ${name}`),
     ];
 
     const key = publicKey(block, home, windows);
     const append = `ssh ${cfg}${name} "umask 077; mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys"`;
-    const keyNote = key ? 'Сервер один раз спросит пароль' : 'Ключ в карточке не указан, проверьте файл в команде';
+    const keyNote = key ? t('cmd.copyKeyNote') : t('cmd.copyKeyNone');
     const keyPart = key || ph(`${home}${windows ? '\\.ssh\\' : '/.ssh/'}id_ed25519.pub`);
     const keys = [
       !windows && isDefault
-        ? cmd('Скопировать ключ на сервер', keyNote, 'ssh-copy-id -i "', keyPart, `" ${name}`)
-        : cmd('Скопировать ключ на сервер', keyNote, `${windows ? 'type' : 'cat'} "`, keyPart, `" | ${append}`),
+        ? cmd(t('cmd.copyKey'), keyNote, 'ssh-copy-id -i "', keyPart, `" ${name}`)
+        : cmd(t('cmd.copyKey'), keyNote, `${windows ? 'type' : 'cat'} "`, keyPart, `" | ${append}`),
     ];
     const known = knownHost(block, name);
     if (known) {
-      keys.push(cmd('Забыть старый ключ сервера', 'Если сервер переустановлен и ssh пишет, что его ключ изменился',
+      keys.push(cmd(t('cmd.forget'), t('cmd.forgetNote'),
         `ssh-keygen -R "${known}"`));
     }
 
     return {
-      login: cmd('Вход', '', `ssh ${cfg}${name}`),
+      login: { ...cmd(t('cmd.login'), '', `ssh ${cfg}${name}`), main: true },
       groups: [
-        { id: 'files', title: 'Копирование файлов', commands: files },
-        { id: 'tunnels', title: 'Туннели', commands: tunnels },
-        { id: 'keys', title: 'Ключи', commands: keys },
+        { id: 'files', title: t('cmd.files'), commands: files },
+        { id: 'tunnels', title: t('cmd.tunnels'), commands: tunnels },
+        { id: 'keys', title: t('cmd.keys'), commands: keys },
         {
-          id: 'more', title: 'Запуск и проверка',
+          id: 'more', title: t('cmd.more'),
           commands: [
-            cmd('Выполнить одну команду', '', `ssh ${cfg}${name} "`, ph('uptime'), '"'),
-            cmd('Подробный вход', 'Показывает, на каком шаге не получается подключиться', `ssh ${cfg}-v ${name}`),
-            cmd('Итоговые параметры', 'Всё, что ssh применит с учётом общих параметров', `ssh ${cfg}-G ${name}`),
+            cmd(t('cmd.one'), '', `ssh ${cfg}${name} "`, ph('uptime'), '"'),
+            cmd(t('cmd.verbose'), t('cmd.verboseNote'), `ssh ${cfg}-v ${name}`),
+            cmd(t('cmd.effective'), t('cmd.effectiveNote'), `ssh ${cfg}-G ${name}`),
           ],
         },
       ],

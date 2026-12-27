@@ -15,7 +15,7 @@
 html, body { height: 100%; margin: 0; }
 body {
   display: flex; flex-direction: column; background: var(--ground); color: var(--ink);
-  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
 }
 button {
   font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line);

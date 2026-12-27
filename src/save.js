@@ -4,15 +4,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { decode, encodeLike } = require('./decode.js');
 const edit = require('./edit.js');
+const { t, has } = require('./i18n.js');
 
 const KEEP = 20;
-const REASONS = {
-  ENOENT: 'Файл не найден. Возможно, его переместили или удалили.',
-  EACCES: 'Нет прав на запись в этот файл.',
-  EPERM: 'Система не разрешила записать этот файл.',
-  EROFS: 'Диск доступен только для чтения.',
-  ENOSPC: 'На диске не осталось места.',
-};
 
 function backup(file, bytes, folder) {
   fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
@@ -30,16 +24,16 @@ function saveConnection(file, before, form, backupFolder) {
     const bytes = fs.readFileSync(file);
     const text = decode(bytes);
     if (text === null || !encodeLike(text, bytes)?.equals(bytes)) {
-      return fail('Кодировка файла не позволяет сохранить его без потерь. Пересохраните файл в UTF-8.');
+      return fail(t('save.encoding'));
     }
     // Новому блоку чужие изменения не мешают, а при правке номера строк могли сдвинуться.
     if (form.headLine && text !== before) {
-      return fail('Файл изменился, пока форма была открыта. Закройте её и откройте заново.');
+      return fail(t('save.changed'));
     }
     const result = edit.apply(text, form);
     if (result.error) return result;
     const next = encodeLike(result.text, bytes);
-    if (!next) return fail('Файл в кодировке Windows-1251, в ней нет некоторых введённых символов.');
+    if (!next) return fail(t('save.cp1251'));
     if (next.equals(bytes)) return { headLine: result.headLine };
 
     // Пишем в тот же файл, а не подменяем его новым: сохраняются права, владелец и символическая ссылка.
@@ -49,13 +43,13 @@ function saveConnection(file, before, form, backupFolder) {
       fs.writeFileSync(file, next, { flush: true });
     } catch (e) {
       try { fs.writeFileSync(file, bytes); } catch {
-        return fail(`Запись прервалась. Прежний файл сохранён здесь: ${copy}`);
+        return fail(t('save.interrupted', { path: copy }));
       }
       throw e;
     }
     return { headLine: result.headLine };
   } catch (e) {
-    return fail(REASONS[e.code] || `Не удалось сохранить файл: ${e.message}`);
+    return fail(has(`save.${e.code}`) ? t(`save.${e.code}`) : t('save.failed', { reason: e.message }));
   }
 }
 

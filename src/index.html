@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
@@ -9,34 +9,40 @@
 </head>
 <body>
   <header class="bar">
-    <button id="open" class="primary" type="button">Открыть…</button>
+    <button id="open" class="primary" type="button" data-t="bar.open"></button>
     <span id="path" class="path"></span>
-    <button id="new" type="button" hidden>Новое соединение</button>
-    <button id="reload" type="button" hidden>Перечитать</button>
+    <button id="new" type="button" hidden data-t="bar.new"></button>
+    <button id="reload" type="button" hidden data-t="bar.reload"></button>
+    <button id="settings" type="button" data-t="bar.settings"></button>
   </header>
   <main id="work" class="work" hidden>
-    <section class="left" aria-label="Подключения">
+    <section class="left" data-t-attr="aria-label=area.connections">
       <div class="tools">
-        <input id="search" type="search" placeholder="Найти подключение" aria-label="Найти подключение">
-        <button id="toggle-all" type="button">Свернуть все</button>
+        <input id="search" type="search" data-t-attr="placeholder=list.search aria-label=list.search">
+        <button id="toggle-all" type="button"></button>
       </div>
       <p id="count" class="count" role="status"></p>
       <div id="cards" class="cards"></div>
     </section>
     <div id="splitter" class="splitter" role="separator" aria-orientation="vertical" tabindex="0"
-      aria-label="Ширина левого столбца" title="Потяните, чтобы изменить ширину. Двойной щелчок вернёт обычную."></div>
-    <section id="detail" class="detail" aria-label="Выбранное подключение" tabindex="-1"></section>
+      data-t-attr="aria-label=splitter.label title=splitter.hint"></div>
+    <section id="detail" class="detail" data-t-attr="aria-label=area.detail" tabindex="-1"></section>
   </main>
   <main id="empty" class="empty">
     <h1 id="empty-title"></h1>
     <p id="empty-text"></p>
-    <button id="empty-open" class="primary" type="button">Открыть config…</button>
+    <button id="empty-open" class="primary" type="button" data-t="empty.open"></button>
   </main>
+  <script src="locales/ru.js"></script>
+  <script src="locales/en.js"></script>
+  <script src="locales/de.js"></script>
+  <script src="locales/zh.js"></script>
+  <script src="i18n.js"></script>
   <script src="parser.js"></script>
   <script src="commands.js"></script>
-  <script src="descriptions.js"></script>
   <script src="edit.js"></script>
   <script src="app.js"></script>
   <script src="form.js"></script>
+  <script src="settings.js"></script>
 </body>
 </html>

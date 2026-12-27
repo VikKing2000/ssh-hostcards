@@ -3,6 +3,7 @@
 const { execFile, spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const { t } = require('./i18n.js');
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -48,13 +49,13 @@ function cleanOld(base) {
 
 function run(command, folder, base, platform = process.platform) {
   // eslint-disable-next-line no-control-regex
-  if (!command.trim() || /[\x00-\x1f\x7f]/.test(command)) return Promise.resolve('Команда содержит недопустимые символы.');
+  if (!command.trim() || /[\x00-\x1f\x7f]/.test(command)) return Promise.resolve(t('terminal.badChars'));
   const windows = platform === 'win32';
-  if (!windows && platform !== 'darwin') return Promise.resolve('Терминал открывается только на macOS и Windows.');
+  if (!windows && platform !== 'darwin') return Promise.resolve(t('terminal.platform'));
   try {
     if (!fs.statSync(folder).isDirectory()) throw new Error();
   } catch {
-    return Promise.resolve(`Рабочая папка не найдена: ${folder}`);
+    return Promise.resolve(t('terminal.noFolder', { path: folder }));
   }
 
   cleanOld(base);
@@ -65,18 +66,18 @@ function run(command, folder, base, platform = process.platform) {
     fs.writeFileSync(path.join(dir, windows ? 'hostcards.cmd' : 'hostcards.command'),
       windows ? winScript(command, folder) : macScript(command, folder), { mode: 0o700 });
   } catch (e) {
-    return Promise.resolve(`Не удалось подготовить запуск: ${e.message}`);
+    return Promise.resolve(t('terminal.prepare', { reason: e.message }));
   }
 
   return new Promise((resolve) => {
     if (windows) {
       const child = spawn('cmd.exe', ['/d /c start "HostCards" cmd.exe /k .\\hostcards.cmd'],
         { cwd: dir, windowsVerbatimArguments: true, stdio: 'ignore' });
-      child.once('error', (e) => resolve(`Не удалось открыть терминал: ${e.message}`));
-      child.once('exit', (code) => resolve(code ? 'Не удалось открыть терминал.' : ''));
+      child.once('error', (e) => resolve(t('terminal.failedWhy', { reason: e.message })));
+      child.once('exit', (code) => resolve(code ? t('terminal.failed') : ''));
     } else {
       execFile('/usr/bin/open', [path.join(dir, 'hostcards.command')],
-        (e) => resolve(e ? `Не удалось открыть терминал: ${e.message}` : ''));
+        (e) => resolve(e ? t('terminal.failedWhy', { reason: e.message }) : ''));
     }
   });
 }

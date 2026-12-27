@@ -1,5 +1,6 @@
 'use strict';
 const api = window.hostcards;
+const { t } = I18n;
 const $ = (id) => document.getElementById(id);
 const state = { file: null, config: null, selected: -1, collapsed: new Set(), query: '', folder: null, openGroups: new Set() };
 
@@ -16,19 +17,12 @@ const names = (block) => {
 };
 function heading(block) {
   if (block.title) return block.title;
-  if (block.type === 'global') return 'Общие параметры';
-  if (block.type === 'host' && block.patterns.join() === '*') return 'Для всех подключений';
+  if (block.type === 'global') return t('card.global');
+  if (block.type === 'host' && block.patterns.join() === '*') return t('card.all');
   return names(block);
 }
 // Ключ, по которому карточка узнаётся после повторного чтения файла.
 const identity = (block) => `${block.type}:${block.disabled}:${names(block)}`;
-
-function plural(n, one, few, many) {
-  const a = n % 10, b = n % 100;
-  if (a === 1 && b !== 11) return `${n} ${one}`;
-  if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return `${n} ${few}`;
-  return `${n} ${many}`;
-}
 
 function matches(block) {
   if (!state.query) return true;
@@ -42,7 +36,7 @@ function paramRow(item) {
   if (item.kind === 'comment') return el('li', 'leaf comment', item.text);
   const row = el('li', item.disabled ? 'leaf off' : 'leaf',
     el('span', 'key', item.name), ' ', el('span', 'value', item.value));
-  if (item.disabled) row.title = 'Закомментирован, не действует';
+  if (item.disabled) row.title = t('card.offParam');
   return row;
 }
 
@@ -56,7 +50,7 @@ function card(block) {
   toggle.type = 'button';
   toggle.tabIndex = -1;
   toggle.setAttribute('aria-expanded', String(open));
-  toggle.setAttribute('aria-label', open ? 'Свернуть параметры' : 'Развернуть параметры');
+  toggle.setAttribute('aria-label', open ? t('card.collapse') : t('card.expand'));
   toggle.addEventListener('click', (e) => { e.stopPropagation(); setOpen(block, !open); });
 
   const title = heading(block);
@@ -64,7 +58,7 @@ function card(block) {
   const head = el('button', 'head',
     el('span', 'title', title),
     host && host !== title ? el('span', 'host', host) : null,
-    block.disabled ? el('span', 'tag', 'закомментировано') : null);
+    block.disabled ? el('span', 'tag', t('card.commented')) : null);
   head.type = 'button';
   head.setAttribute('aria-pressed', String(selected));
   node.append(toggle, head);
@@ -92,15 +86,15 @@ function renderCards() {
   const hadFocus = $('cards').contains(document.activeElement);
   const scroll = $('cards').scrollTop;
   $('cards').replaceChildren(...list.map(card));
-  if (!list.length) $('cards').append(el('p', 'none', state.query ? 'Ничего не найдено.' : 'В этом файле нет ни одного подключения.'));
+  if (!list.length) $('cards').append(el('p', 'none', state.query ? t('list.notFound') : t('list.empty')));
   for (const err of state.query ? [] : state.config.errors) {
-    $('cards').append(el('p', 'warn', `Строка ${err.line} не распознана: ${err.text}`));
+    $('cards').append(el('p', 'warn', t('list.badLine', err)));
   }
   $('cards').scrollTop = scroll;
   if (hadFocus) focusSelected();
-  $('count').textContent = state.query ? `Найдено ${list.length} из ${total}` : plural(total, 'карточка', 'карточки', 'карточек');
+  $('count').textContent = state.query ? t('list.found', { found: list.length, total }) : t('list.count', { n: total });
   const anyOpen = state.config.blocks.some((b) => !state.collapsed.has(identity(b)));
-  $('toggle-all').textContent = anyOpen ? 'Свернуть все' : 'Развернуть все';
+  $('toggle-all').textContent = anyOpen ? t('list.collapseAll') : t('list.expandAll');
 }
 function focusSelected() {
   const node = $('cards').querySelector('.selected .head');
@@ -113,25 +107,25 @@ function commandLine(cmd) {
     if (typeof part === 'string') return part;
     const field = el('span', 'ph', part.ph);
     field.contentEditable = 'plaintext-only';
-    field.title = 'Можно изменить перед копированием';
+    field.title = t('command.editable');
     field.setAttribute('role', 'textbox');
     field.setAttribute('aria-label', `${cmd.title}: ${part.ph}`);
     field.addEventListener('keydown', (e) => { if (e.key === 'Enter') e.preventDefault(); });
     return field;
   }));
   const value = () => code.textContent.replace(/\s*[\r\n]+\s*/g, ' ').trim();
-  const copy = el('button', '', 'Скопировать');
+  const copy = el('button', '', t('command.copy'));
   copy.type = 'button';
-  copy.setAttribute('aria-label', `Скопировать команду: ${cmd.title}`);
+  copy.setAttribute('aria-label', t('command.copyLabel', cmd));
   copy.addEventListener('click', async () => {
     await api.copy(value());
-    copy.textContent = 'Скопировано';
-    setTimeout(() => { copy.textContent = 'Скопировать'; }, 1500);
+    copy.textContent = t('command.copied');
+    setTimeout(() => { copy.textContent = t('command.copy'); }, 1500);
   });
-  const run = el('button', cmd.title === 'Вход' ? 'primary' : '', 'В терминале');
+  const run = el('button', cmd.main ? 'primary' : '', t('command.run'));
   run.type = 'button';
-  run.title = 'Открыть терминал в рабочей папке и выполнить команду';
-  run.setAttribute('aria-label', `Выполнить в терминале: ${cmd.title}`);
+  run.title = t('command.runHint');
+  run.setAttribute('aria-label', t('command.runLabel', cmd));
   const box = el('div', 'command', code, el('div', 'actions', copy, run));
   run.addEventListener('click', async () => {
     run.disabled = true;
@@ -159,8 +153,8 @@ function folderRow() {
   };
   const { path, isDefault } = state.folder;
   return el('div', 'folder',
-    el('div', 'folder-path', el('div', 'note', isDefault ? 'Рабочая папка (по умолчанию)' : 'Рабочая папка'), el('div', 'value', path)),
-    el('div', 'actions', button('Выбрать…', api.chooseFolder), isDefault ? null : button('По умолчанию', api.resetFolder)));
+    el('div', 'folder-path', el('div', 'note', isDefault ? t('folder.default') : t('folder.title')), el('div', 'value', path)),
+    el('div', 'actions', button(t('folder.choose'), api.chooseFolder), isDefault ? null : button(t('folder.reset'), api.resetFolder)));
 }
 function renderFolder() {
   const old = document.querySelector('.folder');
@@ -180,19 +174,19 @@ function commandGroup(group) {
 function renderDetail() {
   const block = state.config.blocks[state.selected];
   if (!block || !matches(block)) {
-    $('detail').replaceChildren(el('p', 'none', 'Выберите карточку слева.'));
+    $('detail').replaceChildren(el('p', 'none', t('detail.pick')));
     return;
   }
   const parts = [el('h1', '', heading(block))];
   if (block.description) parts.push(el('p', 'description', block.description));
   if (names(block) && names(block) !== heading(block)) parts.push(el('p', 'host', names(block)));
-  if (block.disabled) parts.push(el('p', 'warn', 'Блок целиком закомментирован, ssh его не видит.'));
+  if (block.disabled) parts.push(el('p', 'warn', t('detail.commented')));
 
   const commands = SshCommands.build(block, { ...state.file, platform: api.platform });
   if (commands) {
-    parts.push(folderRow(), el('h2', '', 'Команда для входа'), commandLine(commands.login), ...commands.groups.map(commandGroup));
+    parts.push(folderRow(), el('h2', '', t('detail.login')), commandLine(commands.login), ...commands.groups.map(commandGroup));
   } else if (!block.disabled) {
-    parts.push(el('p', 'none', 'Для этой карточки нет готовых команд.'));
+    parts.push(el('p', 'none', t('detail.none')));
   }
   $('detail').replaceChildren(...parts);
 }
@@ -212,10 +206,11 @@ function showEmpty(title, text) {
 }
 
 function show(result) {
+  state.shown = true;
   if (!result) {
-    showEmpty('Конфиг ещё не открыт', api.platform === 'win32'
-      ? 'Обычно он лежит в C:\\Users\\<имя>\\.ssh\\config'
-      : 'Обычно он лежит в ~/.ssh/config. Папка скрытая, но в диалоге она видна.');
+    showEmpty(t('empty.title'), api.platform === 'win32'
+      ? t('empty.windows')
+      : t('empty.mac'));
     return;
   }
   const sameFile = state.file && state.file.path === result.path;
@@ -228,7 +223,7 @@ function show(result) {
   document.title = `${result.path.split(/[\\/]/).pop()} · HostCards`;
   if (result.error) {
     state.config = null;
-    showEmpty('Не получилось открыть файл', result.error);
+    showEmpty(t('empty.failed'), result.error);
     return;
   }
   state.config = SshConfig.parse(result.text);
@@ -308,14 +303,32 @@ setLeftWidth(Number(localStorage.getItem('leftWidth')));
 
 api.onConfig(show);
 api.onCommand((name) => {
+  if (name === 'settings') Settings.open();
   if (!state.config) return;
   if (name === 'new') ConnectionForm.openNew();
   if (name === 'search') $('search').select();
   if (name === 'expand') setAll(true);
   if (name === 'collapse') setAll(false);
 });
+// Язык интерфейса: сначала подписи из index.html, потом всё, что уже показано.
+function applyLanguage(lang) {
+  I18n.setLanguage(lang);
+  document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang;
+  for (const node of document.querySelectorAll('[data-t]')) node.textContent = t(node.dataset.t);
+  for (const node of document.querySelectorAll('[data-t-attr]')) {
+    for (const pair of node.dataset.tAttr.split(' ')) {
+      const [name, key] = pair.split('=');
+      node.setAttribute(name, t(key));
+    }
+  }
+  if (!state.shown) return;
+  if (state.file && state.file.error) api.reload(); // текст ошибки приходит уже переведённым
+  else show(state.file);
+}
+
 // Ждём остальные скрипты страницы: карточкам нужна форма из form.js, а она загружается позже.
 document.addEventListener('DOMContentLoaded', async () => {
+  applyLanguage((await api.settings()).lang);
   state.folder = await api.folder();
   show(await api.start());
 });

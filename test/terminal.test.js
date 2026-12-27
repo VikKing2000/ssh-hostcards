@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+require('../src/i18n.js').setLanguage('ru');
 const { run, macScript, winScript } = require('../src/terminal.js');
 
 test('скрипт macOS выполняет команду в рабочей папке с трудным именем', { skip: process.platform === 'win32' }, () => {

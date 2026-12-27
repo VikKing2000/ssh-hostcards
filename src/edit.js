@@ -3,9 +3,9 @@
 // все остальные строки, их отступы и переводы строк остаются прежними.
 
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./parser.js'));
-  else root.SshEdit = factory(root.SshConfig);
-})(typeof self !== 'undefined' ? self : this, function (SshConfig) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./parser.js'), require('./i18n.js'));
+  else root.SshEdit = factory(root.SshConfig, root.I18n);
+})(typeof self !== 'undefined' ? self : this, function (SshConfig, { t }) {
   const { parse, splitDirective, splitWords, unquote, cleanTitle, RAW_VALUE } = SshConfig;
   // Здесь значение всегда одно, поэтому кавычки вокруг пробелов программа ставит сама.
   const SINGLE = new Set(['hostname', 'user', 'identityfile', 'certificatefile', 'identityagent', 'controlpath',
@@ -66,30 +66,30 @@
   const CONTROL = /[\x00-\x08\x0a-\x1f\x7f]/;
 
   function check(form, blocks, target) {
-    if (!form.title) return fail('title', 'Напишите комментарий, он станет заголовком карточки.');
+    if (!form.title) return fail('title', t('error.title'));
     if (CONTROL.test(form.title) || !/[\p{L}\p{N}]/u.test(form.title)) {
-      return fail('title', 'В комментарии нужна хотя бы одна буква или цифра.');
+      return fail('title', t('error.titleText'));
     }
-    if (!form.host) return fail('host', 'Укажите хост.');
+    if (!form.host) return fail('host', t('error.host'));
     if (CONTROL.test(form.host) || !closedQuotes(form.host) || /^[-#=]/.test(form.host)) {
-      return fail('host', 'Такое имя хоста ssh не примет.');
+      return fail('host', t('error.hostBad'));
     }
     const others = blocks.filter((b) => b !== target && b.type === 'host' && !b.disabled).flatMap((b) => b.patterns);
     const own = target ? target.patterns : [];
     const taken = splitWords(form.host).find((p) => !own.includes(p) && others.includes(p));
-    if (taken) return fail('host', `Хост ${taken} уже есть в этом файле.`);
+    if (taken) return fail('host', t('error.hostTaken', { name: taken }));
     const required = isConnection(form.host);
-    if (!form.hostname && required) return fail('hostname', 'Укажите адрес сервера.');
-    if (!form.user && required) return fail('user', 'Укажите имя пользователя.');
+    if (!form.hostname && required) return fail('hostname', t('error.hostname'));
+    if (!form.user && required) return fail('user', t('error.user'));
     const bad = (key, value) => CONTROL.test(value) ||
       (!RAW_VALUE.has(key) && !closedQuotes(written(key, value, false))) ||
       (SINGLE.has(key) && unquote(value).includes('"'));
-    if (bad('hostname', form.hostname) || /\s/.test(form.hostname)) return fail('hostname', 'Такой адрес сервера ssh не примет.');
-    if (bad('user', form.user)) return fail('user', 'Такое имя пользователя ssh не примет.');
+    if (bad('hostname', form.hostname) || /\s/.test(form.hostname)) return fail('hostname', t('error.hostnameBad'));
+    if (bad('user', form.user)) return fail('user', t('error.userBad'));
     for (const [i, p] of form.params.entries()) {
-      if (!/^[A-Za-z][A-Za-z0-9]*$/.test(p.name) || /^(host|match)$/i.test(p.name)) return fail(i, 'Выберите параметр.');
-      if (!p.value) return fail(i, 'Укажите значение или уберите параметр.');
-      if (bad(p.name.toLowerCase(), p.value)) return fail(i, 'Проверьте кавычки в значении.');
+      if (!/^[A-Za-z][A-Za-z0-9]*$/.test(p.name) || /^(host|match)$/i.test(p.name)) return fail(i, t('error.param'));
+      if (!p.value) return fail(i, t('error.value'));
+      if (bad(p.name.toLowerCase(), p.value)) return fail(i, t('error.quotes'));
     }
     return null;
   }
@@ -126,7 +126,7 @@
     const before = parse(text);
     const target = form.headLine ? before.blocks.find((b) => b.headLine === form.headLine) : null;
     if (form.headLine && (!target || target.type !== 'host' || target.disabled)) {
-      return fail('', 'Это соединение не найдено в файле.');
+      return fail('', t('error.noBlock'));
     }
     const problem = check(form, before.blocks, target);
     if (problem) return problem;
@@ -205,17 +205,17 @@
   function verify(before, after, form, target, headLine) {
     const block = after.blocks.find((b) => b.headLine === headLine);
     if (!block || block.title !== form.title) {
-      return fail('title', 'Такой комментарий читается как параметр ssh. Измените текст.');
+      return fail('title', t('error.titleParam'));
     }
     const now = read(after.lines.join('\n'), block);
-    if (now.host !== form.host) return fail('host', 'Такое имя хоста ssh не примет.');
-    if (now.hostname !== unquote(form.hostname)) return fail('hostname', 'Такой адрес сервера ssh не примет.');
-    if (now.user !== unquote(form.user)) return fail('user', 'Такое имя пользователя ssh не примет.');
+    if (now.host !== form.host) return fail('host', t('error.hostBad'));
+    if (now.hostname !== unquote(form.hostname)) return fail('hostname', t('error.hostnameBad'));
+    if (now.user !== unquote(form.user)) return fail('user', t('error.userBad'));
     const value = (p) => shown(p.name.toLowerCase(), p.value);
     const left = [...now.params];
     for (const [i, p] of form.params.entries()) {
       const at = left.findIndex((n) => n.name.toLowerCase() === p.name.toLowerCase() && n.value === value(p));
-      if (at < 0) return fail(i, 'Такое значение ssh прочитает иначе. Проверьте «#» и «=».');
+      if (at < 0) return fail(i, t('error.valueRead'));
       left.splice(at, 1);
     }
     const kept = (b) => JSON.stringify(b.items.filter((i) => i.kind === 'comment' || i.disabled).map((i) => [i.name, i.text, i.value]));
@@ -223,7 +223,7 @@
       (key, v) => (/^(id|line|\w+Line)$/.test(key) ? undefined : v));
     const same = !left.length && rest(before, target) === rest(after, block) &&
       (!target || (kept(target) === kept(block) && target.description === block.description));
-    return same ? null : fail('', 'Правка задела бы другие части файла, поэтому ничего не записано.');
+    return same ? null : fail('', t('error.touches'));
   }
 
   return { read, apply };
